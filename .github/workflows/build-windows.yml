@@ -73,7 +73,6 @@ jobs:
           TRACK_REF: ${{ vars.WIN_TRACK_REF }}
         run: |
           set -euo pipefail
-          upstream=https://api.github.com/repos/nornzach/oh-my-pi-gui
 
           # Ref precedence: the dispatch input, then the repo variable
           # WIN_TRACK_REF (set it to "main" to always build the upstream tip),
@@ -83,7 +82,10 @@ jobs:
           elif [ -n "${TRACK_REF:-}" ]; then
             gui_ref="${TRACK_REF}"
           else
-            gui_ref="$(curl -fsSL "${upstream}/releases/latest" | jq -r .tag_name)"
+            # gh is authenticated with GH_TOKEN; a bare curl here hits the
+            # unauthenticated 60 req/h limit and fails with HTTP 403 on
+            # shared runner IPs.
+            gui_ref="$(gh api repos/nornzach/oh-my-pi-gui/releases/latest --jq .tag_name)"
           fi
           [ -n "${gui_ref}" ] && [ "${gui_ref}" != "null" ] || { echo "could not resolve an upstream ref"; exit 1; }
 
