@@ -1,8 +1,8 @@
 diff --git a/electron-builder.win.yml b/electron-builder.win.yml
-index d2303d5..da5a53c 100644
+index b678acb..e7cfec5 100644
 --- a/electron-builder.win.yml
 +++ b/electron-builder.win.yml
-@@ -42,8 +42,8 @@ portable:
+@@ -46,8 +46,8 @@ portable:
  
  publish:
    provider: github
@@ -14,10 +14,10 @@ index d2303d5..da5a53c 100644
  # NO `electronLanguages` here on purpose: electron-builder's option compares the
  # list against Electron's `locales/*.pak` basenames with an EXACT match (after
 diff --git a/src/main/menu.ts b/src/main/menu.ts
-index 3364ba2..9fceac6 100644
+index bb98dce..10ccd31 100644
 --- a/src/main/menu.ts
 +++ b/src/main/menu.ts
-@@ -338,5 +338,14 @@ export function createMenu(windowManager: WindowManager, spawnWindow: SpawnWindo
+@@ -372,5 +372,14 @@ export function createMenu(windowManager: WindowManager, spawnWindow: SpawnWindo
  		},
  	];
  
@@ -34,31 +34,19 @@ index 3364ba2..9fceac6 100644
 +	}
  }
 diff --git a/src/renderer/components/layout/InputArea.tsx b/src/renderer/components/layout/InputArea.tsx
-index 8e496ca..c0308fc 100644
+index 2e02bc6..62fd258 100644
 --- a/src/renderer/components/layout/InputArea.tsx
 +++ b/src/renderer/components/layout/InputArea.tsx
-@@ -670,12 +670,26 @@ export function InputArea() {
- 	};
- 
- 	const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
--		const files = Array.from(e.clipboardData.files).filter(f => f.type.startsWith("image/"));
-+		const dropped = Array.from(e.clipboardData.files);
-+		const files = dropped.filter(f => f.type.startsWith("image/"));
- 		if (files.length > 0) {
- 			e.preventDefault();
- 			void Promise.all(files.map(fileToImage)).then(pasted => setImages(prev => [...prev, ...pasted]));
+@@ -1500,6 +1500,15 @@ export function InputArea() {
+ 			}
  			return;
  		}
 +		// Copied file(s): Explorer sets no text/plain for a file copy, so without
-+		// this the paste is a no-op. Same path->@mention mapping as drag-and-drop.
-+		const pastedMentions = dropped
-+			.filter(f => !f.type.startsWith("image/"))
-+			.map(f => window.omp.app.pathForFile(f))
-+			.filter(filePath => filePath.length > 0)
-+			.map(filePath => droppedFileMention(filePath, cwd));
-+		if (pastedMentions.length > 0) {
++		// this the paste is a no-op. Stage them through the same attachment path
++		// as drag-and-drop; the @mentions are materialised on submit.
++		if (incomingFiles.length > 0) {
 +			e.preventDefault();
-+			setText(current => appendMentions(current, pastedMentions));
++			attachFiles(incomingFiles);
 +			requestAnimationFrame(() => textareaRef.current?.focus());
 +			return;
 +		}
